@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Webpage</title>
+    <script>
+
+        // get data from table
+        async function getData(){
+            const response = await fetch('/get_data');
+            const data = await response.json();
+
+            const table = document.getElementById("dataTable");
+            table.innerHTML = "";
+
+            const header = table.createTHead();
+            const headerRow = header.insertRow(0);
+            headerRow.insertCell(0).innerHTML = "Name";
+            headerRow.insertCell(1).innerHTML = "Age";
+            headerRow.insertCell(2).innerHTML = "Action";
+
+            // for each item in the table, name, age, delete button
+            data.forEach(item => {
+                const row = table.insertRow();
+                row.insertCell(0).innerHTML = item.fname;
+                row.insertCell(1).innerHTML = item.age;
+                row.insertCell(2).innerHTML = `<button onclick="deletePerson('${item.fname}')">Delete</button>`;
+            });
+        }
+
+        // adding a person
+        async function addPerson() {
+            const name = document.getElementById("newName").value;
+            const age = parseInt(document.getElementById("newAge").value);
+
+            // check valid entries
+            if (!name || isNaN(age)) {
+                alert("Please enter a valid name and age.");
+                return;
+            }
+
+            //use POST to add a new person to the backend
+            const response = await fetch('/add_data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ fname: name, age: age })
+            });
+
+            if (response.ok) {
+                document.getElementById("newName").value = "";
+                document.getElementById("newAge").value = "";
+
+                // refresh table
+                getData();
+            } else {
+                alert("Failed to add data");
+            }
+        }
+
+        // remove someone from backend
+        async function deletePerson(name) {
+            const confirmed = confirm(`Are you sure you want to delete ${name}?`);
+            if (!confirmed) return;
+
+            const response = await fetch(`/delete_data/${name}`, {
+                method: 'DELETE'
+            });
+
+            // refresh table
+            if (response.ok) {
+                getData();
+            } else {
+                alert("Failed to delete user.");
+            }
+        }
+
+
+        // click button, say hi
+        function sayHello() {
+            var name = document.getElementById("nameInput").value;
+            if (name) {
+                alert("Nice to meet you, " + name + "!");
+            } else {
+                alert("You clicked the button, but didn't enter your name.");
+            }
+        }
+
+        // randomly show message on click
+        function randomMessage() {
+            var messages = ["Hi there!", "What's up?", "How are you today?", "Hello!!", "Who let the dogs out?"]
+            var randomIndex = Math.floor(Math.random() * messages.length);
+            document.getElementById("randomMsg").innerHTML = messages[randomIndex];
+        }
+
+        // randomly change bg color on button
+        function changeBackgroundColor() {
+            var colors = ["#FF5333", "#33FF57", "#3357FF", "#F2F2F2", "#E727F5"];
+            var randomColor = colors[Math.floor(Math.random() * colors.length)];
+            document.body.style.backgroundColor = randomColor;
+        }
+    </script>
+</head>
+<body>
+    <h1>Hello World!</h1>
+    <button onclick="randomMessage()">Say hi</button>
+    <p id="randomMsg"></p><br>
+    <input type="text" id="nameInput" placeholder="Enter your name">
+    <button onclick="sayHello()">Hello</button> <br>
+    <p>Wanna change the background color?</p>
+    <button onclick="changeBackgroundColor()">Click here</button>
+
+
+    <h2>Add Person</h2>
+    <input type="text" id="newName" placeholder="First Name">
+    <input type="number" id="newAge" placeholder="Age">
+    <button onclick="addPerson()">Add</button>
+
+    <br><br>
+    <button onclick="getData()">Show Data</button>
+    <table id="dataTable" border="1"></table>
+
+
+</body>
+</html>
